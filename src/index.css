@@ -1,11 +1,171 @@
-*,
-*::before,
-*::after {
+:root {
+  --color-bg: #fdf5f8;
+  --color-surface: #ffffff;
+  --color-surface-accent: #ffe3ee;
+  --color-border: #e8a5c0;
+  --color-primary: #d6336c;
+  --color-primary-dark: #a61e4d;
+  --color-danger: #c2255c;
+  --color-success: #2f9e44;
+  --color-success-bg: #ebfbee;
+  --color-white: #ffffff;
+  --color-text: #2b1b22;
+  --color-muted: #7a5c68;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --container-width: 1100px;
+}
+
+* {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  font-family: Arial, sans-serif;
   line-height: 1.5;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+a:hover {
+  color: var(--color-primary-dark);
+}
+
+button {
+  font: inherit;
+}
+/* Фон всего сайта — нежно-розовый градиент + диагональные полоски */
+body {
+  background-color: #fdf5f8;
+  background-image:
+          repeating-linear-gradient(
+                  135deg,
+                  rgba(255, 168, 197, 0.18) 0px,
+                  rgba(255, 168, 197, 0.18) 2px,
+                  transparent 2px,
+                  transparent 18px
+          ),
+          linear-gradient(135deg, #fff5f8 0%, #ffe3ee 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* Чтобы карточки и шапка не сливались с фоном */
+.site-header,
+.site-footer {
+  background-color: #ffffff;
+}
+.sakura {
+  position: fixed;
+  top: -20px;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.sakura span {
+  position: absolute;
+  top: -20px;
+  font-size: 20px;
+  color: #f06595;
+  animation: fall linear infinite;
+  opacity: 0.7;
+}
+
+@keyframes fall {
+  0% { transform: translateY(-10px) rotate(0deg); }
+  100% { transform: translateY(110vh) rotate(360deg); }
+}
+
+/* Тёмная розовая тема */
+body.dark {
+  background-color: #1a0f14;
+  background-image:
+          repeating-linear-gradient(
+                  135deg,
+                  rgba(214, 51, 108, 0.12) 0px,
+                  rgba(214, 51, 108, 0.12) 2px,
+                  transparent 2px,
+                  transparent 18px
+          ),
+          linear-gradient(135deg, #1a0f14 0%, #2b1b22 100%);
+  color: #ffe3ee;
+}
+
+body.dark .site-header,
+body.dark .site-footer,
+body.dark .catalog-filters,
+body.dark .product-card,
+body.dark .catalog-controls__input,
+body.dark .catalog-controls__select,
+body.dark .filters-form input {
+  background-color: #2b1b22 !important;
+  color: #ffe3ee !important;
+  border-color: #a61e4d !important;
+}
+
+body.dark .site-header__logo,
+body.dark .section__title,
+body.dark .product-card__title,
+body.dark .catalog-products h2,
+body.dark .catalog-filters h2 {
+  color: #ffa8c5 !important;
+}
+
+body.dark .product-card__description,
+body.dark .catalog-count,
+body.dark .site-header__tagline {
+  color: #d6a5b8 !important;
+}
+
+body.dark .product-card__price,
+body.dark .product-card__status {
+  color: #ff8fb8 !important;
+}
+
+body.dark .site-nav__link {
+  color: #ffa8c5;
+}
+
+body.dark .site-nav__link--active,
+body.dark .site-nav__link:hover {
+  background-color: #a61e4d;
+  color: #ffffff;
+}
+
+body.dark .cart-counter {
+  background-color: #d6336c;
+}
+
+body.dark .cart-counter__count {
+  background-color: #ffe3ee;
+  color: #a61e4d;
 }

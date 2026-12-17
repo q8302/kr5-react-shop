@@ -1,116 +1,155 @@
 import { useEffect, useState } from 'react';
-import CatalogControls from '../components/CatalogControls';
-import ProductList from '../components/ProductList';
-import { getProducts } from '../api/productsApi';
-import { getPreparedProducts } from '../utils/productUtils';
-import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
+import { getProducts } from '../api/productsApi.js';
+import ProductList from '../components/ProductList.jsx';
 
-const ADDED_COUNT_STORAGE_KEY = 'kr5-react-shop-added-count';
+const CATEGORIES = [
+    { value: 'all', label: 'Все товары' },
+    { value: 'clothing', label: 'Одежда' },
+    { value: 'outerwear', label: 'Верхняя одежда' },
+    { value: 'accessories', label: 'Аксессуары' },
+    { value: 'toys', label: 'Игрушки' },
+];
 
 function CatalogPage({ onAddToCart, cart, onUpdateQuantity }) {
     const [products, setProducts] = useState([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState('');
-    const [reloadKey, setReloadKey] = useState(0);
-
-    const [searchQuery, setSearchQuery] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('all');
-    const [sortType, setSortType] = useState('default');
-    const [addedCount, setAddedCount] = useState(() => {
-        const savedCount = localStorage.getItem(ADDED_COUNT_STORAGE_KEY);
-        return Number(savedCount) || 0;
-    });
+    const [query, setQuery] = useState('');
+    const [category, setCategory] = useState('all');
+    const [sort, setSort] = useState('default');
+    const [priceFrom, setPriceFrom] = useState('');
+    const [priceTo, setPriceTo] = useState('');
 
     useEffect(() => {
-        localStorage.setItem(ADDED_COUNT_STORAGE_KEY, String(addedCount));
-    }, [addedCount]);
+        setProducts(getProducts());
+    }, []);
 
-    useEffect(() => {
-        const controller = new AbortController();
+    const from = priceFrom === '' ? 0 : Number(priceFrom);
+    const to = priceTo === '' ? Infinity : Number(priceTo);
 
-        async function loadProducts() {
-            try {
-                setIsLoading(true);
-                setError('');
-                const loadedProducts = await getProducts({ signal: controller.signal });
-                setProducts(loadedProducts);
-            } catch (err) {
-                if (err.name === 'AbortError') return;
-                setError(err.message || 'Не удалось загрузить товары.');
-            } finally {
-                setIsLoading(false);
-            }
-        }
+    const filtered = products
+        .filter((p) => p.title.toLowerCase().includes(query.trim().toLowerCase()))
+        .filter((p) => category === 'all' || p.category === category)
+        .filter((p) => p.price >= from && p.price <= to)
+        .sort((a, b) => {
+            if (sort === 'price-asc') return a.price - b.price;
+            if (sort === 'price-desc') return b.price - a.price;
+            if (sort === 'title-asc') return a.title.localeCompare(b.title);
+            return 0;
+        });
 
-        loadProducts();
-
-        return () => {
-            controller.abort();
-        };
-    }, [reloadKey]);
-
-    function handleRetry() {
-        setReloadKey((prevKey) => prevKey + 1);
-    }
-
-    const visibleProducts = getPreparedProducts(products, searchQuery, selectedCategory, sortType);
-
-    function handleAdd(product) {
-        onAddToCart(product);
-        setAddedCount((prev) => prev + 1);
-    }
-
-    if (isLoading) {
-        return (
-            <main className="app-main">
-                <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 240 }}>
-                    <CircularProgress />
-                    <Typography sx={{ mt: 2 }}>Загрузка товаров...</Typography>
-                </Box>
-            </main>
-        );
-    }
-
-    if (error) {
-        return (
-            <main className="app-main">
-                <Box sx={{ display: 'grid', gap: 2 }}>
-                    <Alert severity="error">
-                        Не удалось загрузить каталог: {error}
-                    </Alert>
-                    <Button variant="contained" type="button" onClick={handleRetry}>
-                        Попробовать снова
-                    </Button>
-                </Box>
-            </main>
-        );
-    }
 
     return (
-        <main className="app-main">
-            <section className="catalog-page">
-                <div className="catalog-page__header">
-                    <h2>Каталог товаров</h2>
-                    <p>Найдено товаров: <strong>{visibleProducts.length}</strong></p>
-                    <p>Добавлено товаров: <strong>{addedCount}</strong></p>
-                </div>
+        <main className="app-main" style={{ padding: '32px 16px' }}>
+            <div className="catalog-layout">
+                {/* Левая боковая панель фильтров */}
+                <aside className="catalog-filters">
+                    <h2>Фильтры</h2>
 
-                <CatalogControls
-                    searchQuery={searchQuery}
-                    selectedCategory={selectedCategory}
-                    sortType={sortType}
-                    onSearchChange={setSearchQuery}
-                    onCategoryChange={setSelectedCategory}
-                    onSortChange={setSortType}
-                />
+                    <form className="filters-form" onSubmit={(e) => e.preventDefault()}>
+                        <fieldset>
+                            <legend>Категория</legend>
+                            <ul className="filters-form__list">
+                                {CATEGORIES.map((c) => (
+                                    <li key={c.value}>
+                                        <label>
+                                            <input
+                                                type="radio"
+                                                name="category"
+                                                value={c.value}
+                                                checked={category === c.value}
+                                                onChange={() => setCategory(c.value)}
+                                            />{' '}
+                                            {c.label}
+                                        </label>
+                                    </li>
+                                ))}
+                            </ul>
+                        </fieldset>
 
-                <ProductList
-                    products={visibleProducts}
-                    onAddToCart={handleAdd}
-                    cart={cart}
-                    onUpdateQuantity={onUpdateQuantity}
-                />
-            </section>
+                        <fieldset>
+                            <legend>Цена</legend>
+                            <label>
+                                От
+                                <input
+                                    type="number"
+                                    value={priceFrom}
+                                    onChange={(e) => setPriceFrom(e.target.value)}
+                                    placeholder="0"
+                                />
+                            </label>
+                            <label>
+                                До
+                                <input
+                                    type="number"
+                                    value={priceTo}
+                                    onChange={(e) => setPriceTo(e.target.value)}
+                                    placeholder="5000"
+                                />
+                            </label>
+                            <button type="submit" className="button button--primary">
+                                Применить
+                            </button>
+                        </fieldset>
+                    </form>
+                </aside>
+
+                {/* Правая часть: поиск, сортировка, список */}
+                <section className="catalog-products">
+                    <h2>Список товаров</h2>
+
+                    <div className="catalog-controls">
+                        <div className="catalog-controls__group">
+                            <label htmlFor="catalog-search">Поиск товара</label>
+                            <input
+                                id="catalog-search"
+                                className="catalog-controls__input"
+                                placeholder="Введите название товара"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="catalog-controls__group">
+                            <label htmlFor="category-filter">Категория</label>
+                            <select
+                                id="category-filter"
+                                className="catalog-controls__select"
+                                value={category}
+                                onChange={(e) => setCategory(e.target.value)}
+                            >
+                                {CATEGORIES.map((c) => (
+                                    <option key={c.value} value={c.value}>
+                                        {c.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="catalog-controls__group">
+                            <label htmlFor="sort-select">Сортировка</label>
+                            <select
+                                id="sort-select"
+                                className="catalog-controls__select"
+                                value={sort}
+                                onChange={(e) => setSort(e.target.value)}
+                            >
+                                <option value="default">По умолчанию</option>
+                                <option value="price-asc">Сначала дешевле</option>
+                                <option value="price-desc">Сначала дороже</option>
+                                <option value="title-asc">По названию (А–Я)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <p className="catalog-count">Найдено товаров: {filtered.length}</p>
+
+                    <ProductList
+                        products={filtered}
+                        onAddToCart={onAddToCart}
+                        cart={cart}
+                        onUpdateQuantity={onUpdateQuantity}
+                    />
+                </section>
+            </div>
         </main>
     );
 }
